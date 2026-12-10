@@ -1,0 +1,8 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+
+# Google OAuth 클라이언트 파일은 절대 커밋하지 않음
+client_secret*.json
+google_client.json
+.env

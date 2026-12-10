@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendar Widget</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="widget" id="widget">
+    <header class="header" data-tauri-drag-region>
+      <div class="title" data-tauri-drag-region>
+        <button class="icon-btn" id="prev" title="이전 달">‹</button>
+        <h1 id="month-label" data-tauri-drag-region></h1>
+        <button class="icon-btn" id="next" title="다음 달">›</button>
+      </div>
+      <div class="actions">
+        <button class="text-btn" id="today" title="오늘로 이동">오늘</button>
+        <button class="icon-btn" id="refresh" title="새로고침">⟳</button>
+        <button class="icon-btn" id="add" title="일정 추가">＋</button>
+        <button class="icon-btn" id="open-settings" title="설정">⚙</button>
+      </div>
+    </header>
+
+    <nav class="tabs hidden" id="tabs"></nav>
+
+    <div class="banner hidden" id="banner">
+      <span id="banner-text"></span>
+      <button class="text-btn" id="banner-action"></button>
+    </div>
+
+    <div class="weekdays" id="weekdays"></div>
+    <div class="grid" id="grid"></div>
+
+    <section class="agenda">
+      <div class="agenda-head">
+        <h2 id="agenda-label"></h2>
+        <span class="status" id="status"></span>
+      </div>
+      <ul class="agenda-list" id="agenda-list"></ul>
+    </section>
+  </div>
+
+  <!-- 일정 추가/수정 -->
+  <div class="modal hidden" id="event-modal">
+    <form class="sheet" id="event-form" autocomplete="off">
+      <h3 id="event-modal-title">새 일정</h3>
+      <p class="hint hidden" id="event-hint"></p>
+      <label class="field">
+        <span>제목</span>
+        <input type="text" id="ev-title" placeholder="제목 없음" />
+      </label>
+      <label class="field">
+        <span>캘린더</span>
+        <select id="ev-calendar"></select>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="ev-allday" />
+        <span>종일</span>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>시작</span>
+          <input type="date" id="ev-start-date" required />
+        </label>
+        <label class="field time-field">
+          <span>&nbsp;</span>
+          <input type="time" id="ev-start-time" />
+        </label>
+      </div>
+      <div class="field-row">
+        <label class="field">
+          <span>종료</span>
+          <input type="date" id="ev-end-date" required />
+        </label>
+        <label class="field time-field">
+          <span>&nbsp;</span>
+          <input type="time" id="ev-end-time" />
+        </label>
+      </div>
+      <label class="field">
+        <span>장소</span>
+        <input type="text" id="ev-location" />
+      </label>
+      <label class="field">
+        <span>메모</span>
+        <textarea id="ev-description" rows="3"></textarea>
+      </label>
+      <p class="error hidden" id="ev-error"></p>
+      <div class="sheet-actions">
+        <button type="button" class="danger-btn hidden" id="ev-delete">삭제</button>
+        <span class="spacer"></span>
+        <button type="button" class="text-btn" id="ev-cancel">취소</button>
+        <button type="submit" class="primary-btn" id="ev-save">저장</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 설정 -->
+  <div class="modal hidden" id="settings-modal">
+    <div class="sheet">
+      <h3>설정</h3>
+
+      <section class="settings-section">
+        <h4>구글 계정 <small>(이름을 바꾸면 탭 이름이 바뀝니다)</small></h4>
+        <ul class="account-list" id="account-list"></ul>
+        <div class="sheet-actions">
+          <span class="status" id="account-status"></span>
+          <span class="spacer"></span>
+          <button class="primary-btn" id="add-account">계정 추가</button>
+        </div>
+      </section>
+
+      <section class="settings-section" id="oauth-section">
+        <h4>OAuth 클라이언트 <small>(README 참고)</small></h4>
+        <label class="field">
+          <span>클라이언트 ID</span>
+          <input type="text" id="client-id" placeholder="xxxx.apps.googleusercontent.com" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>클라이언트 보안 비밀번호</span>
+          <input type="password" id="client-secret" placeholder="GOCSPX-..." spellcheck="false" />
+        </label>
+        <div class="sheet-actions">
+          <span class="status" id="client-status"></span>
+          <span class="spacer"></span>
+          <button class="text-btn" id="save-client">저장</button>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h4>표시할 캘린더</h4>
+        <ul class="calendar-list" id="calendar-list"></ul>
+      </section>
+
+      <section class="settings-section">
+        <h4>위젯</h4>
+        <label class="field">
+          <span>배경 불투명도 <b id="opacity-value"></b></span>
+          <input type="range" id="opacity" min="0.2" max="1" step="0.05" />
+        </label>
+        <label class="check">
+          <input type="checkbox" id="week-monday" />
+          <span>월요일부터 시작</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="pinned" />
+          <span>바탕화면에 고정 (Win+D에도 유지)</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="autostart" />
+          <span>Windows 시작 시 자동 실행</span>
+        </label>
+      </section>
+
+      <div class="sheet-actions">
+        <span class="spacer"></span>
+        <button class="primary-btn" id="settings-close">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <template id="g-logo">
+    <svg viewBox="0 0 48 48" width="16" height="16" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+    </svg>
+  </template>
+
+  <script src="main.js"></script>
+</body>
+</html>
