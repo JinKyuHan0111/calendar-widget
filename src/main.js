@@ -7,6 +7,7 @@ const AUTH_REQUIRED = "AUTH_REQUIRED";
 const LOGIN_CANCELLED = "LOGIN_CANCELLED";
 const ALL_TAB = "__all__";
 const REFRESH_MS = 5 * 60 * 1000;
+const MAX_PILLS_PER_DAY = 2;
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 // Google Calendar 이벤트 colorId 팔레트
 const EVENT_COLORS = {
@@ -277,8 +278,6 @@ function renderGrid() {
   const grid = $("grid");
   const { start, end } = gridRange();
   const byDay = groupByDay(shownEvents(), start, addDays(end, -1));
-  const cellHeight = grid.clientHeight / 6 || 60;
-  const maxLines = Math.max(1, Math.floor((cellHeight - 24) / 15));
 
   grid.replaceChildren();
   for (let i = 0; i < 42; i++) {
@@ -293,7 +292,9 @@ function renderGrid() {
     if (dow === 0) classes.push("sun");
     if (dow === 6) classes.push("sat");
 
-    const shown = events.length > maxLines ? events.slice(0, maxLines - 1) : events;
+    // 칸마다 일정은 최대 2개만 보이고, 나머지는 날짜 옆 "+N"으로 알려 준다.
+    // (칸 크기가 일정 수에 따라 바뀌지 않게 하려고 개수를 고정한다)
+    const shown = events.slice(0, MAX_PILLS_PER_DAY);
     const hiddenCount = events.length - shown.length;
 
     grid.append(
@@ -305,13 +306,19 @@ function renderGrid() {
           onclick: () => selectDay(day),
           ondblclick: () => openEditor(null, day),
         },
-        el("span", { class: "num" }, String(day.getDate())),
+        el(
+          "div",
+          { class: "day-head" },
+          el("span", { class: "num" }, String(day.getDate())),
+          hiddenCount > 0
+            ? el("span", { class: "more", title: `일정 ${hiddenCount}개 더 있음` }, `+${hiddenCount}`)
+            : null
+        ),
         shown.map((ev) =>
           ev.allDay
             ? el("span", { class: "pill", style: { background: ev.color } }, ev.summary)
             : el("span", { class: "pill timed", style: { "--dot": ev.color } }, ev.summary)
-        ),
-        hiddenCount > 0 ? el("span", { class: "more" }, `+${hiddenCount}`) : null
+        )
       )
     );
   }
